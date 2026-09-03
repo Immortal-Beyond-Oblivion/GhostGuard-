@@ -1,0 +1,117 @@
+{
+  "id": null,
+  "uid": "ghostguard-overview",
+  "title": "GhostGuard — Overview",
+  "description": "Queue saturation, backpressure, probe latency, and crash-recovery signals for GhostGuard.",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "timezone": "browser",
+  "refresh": "5s",
+  "time": { "from": "now-1h", "to": "now" },
+  "tags": ["ghostguard"],
+  "templating": { "list": [] },
+  "annotations": { "list": [] },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Queue Saturation",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "ghostguard_queue_depth", "legendFormat": "depth", "refId": "A" },
+        { "expr": "ghostguard_queue_capacity", "legendFormat": "capacity", "refId": "B" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Backpressure Rejections/sec",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "rate(ghostguard_backpressure_rejections_total[1m])", "legendFormat": "rejections/s", "refId": "A" }
+      ],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          { "color": "green", "value": null },
+          { "color": "red", "value": 0.0001 }
+        ]
+      },
+      "alert": {
+        "name": "GhostGuardBackpressureActive",
+        "condition": "rate(ghostguard_backpressure_rejections_total[1m]) > 0",
+        "for": "1m"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Phase Latency Heatmap",
+      "type": "heatmap",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        { "expr": "sum(rate(ghostguard_phase_latency_ms_bucket[5m])) by (le, phase)", "legendFormat": "{{phase}}", "refId": "A" }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "p95 Latency by Phase",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum(rate(ghostguard_phase_latency_ms_bucket[5m])) by (le, phase))", "legendFormat": "{{phase}}", "refId": "A" }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Retry Rate",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [
+        {
+          "expr": "rate(ghostguard_retries_scheduled_total[5m]) / rate(ghostguard_jobs_processed_total[5m])",
+          "legendFormat": "retry ratio",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Dead Letters",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 16 },
+      "targets": [
+        { "expr": "increase(ghostguard_dead_letters_total[1h])", "legendFormat": "dead letters / 1h", "refId": "A" }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Stranded Job Reclaims",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 16 },
+      "targets": [
+        { "expr": "increase(ghostguard_stranded_jobs_reclaimed_total[15m])", "legendFormat": "reclaims / 15m", "refId": "A" }
+      ],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          { "color": "green", "value": null },
+          { "color": "red", "value": 0.0001 }
+        ]
+      },
+      "alert": {
+        "name": "GhostGuardCrashRecoveryTriggered",
+        "condition": "increase(ghostguard_stranded_jobs_reclaimed_total[5m]) > 0"
+      }
+    },
+    {
+      "id": 8,
+      "title": "Active Workers / Capacity",
+      "type": "gauge",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
+      "targets": [
+        { "expr": "ghostguard_active_workers", "legendFormat": "active workers", "refId": "A" }
+      ]
+    }
+  ]
+}
